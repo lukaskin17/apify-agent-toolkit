@@ -1,13 +1,8 @@
 {
   "mcpServers": {
-    "apify-intel-toolkit": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@apify/actors-mcp-server",
-        "--actors",
-        "spotless_instrument/hiring-buying-signals-radar,spotless_instrument/domain-saas-due-diligence-api,spotless_instrument/web-pdf-to-llm-extractor,spotless_instrument/sec-edgar-filings-insider-radar,spotless_instrument/latam-tenders-retail-radar"
-      ],
+    "apify-agent-toolkit": {
+      "command": "node",
+      "args": ["/absolute/path/to/apify-agent-toolkit/src/index.mjs"],
       "env": {
         "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
       }
