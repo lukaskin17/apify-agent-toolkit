@@ -1,0 +1,64 @@
+{
+  "name": "SEC EDGAR Daily Watchlist (10-K, 8-K & Form 4 Insiders)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "daysInterval": 1 }] }
+      },
+      "id": "trigger-1",
+      "name": "Daily Watchlist Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/spotless_instrument~sec-edgar-filings-insider-radar/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" },
+            { "name": "memory", "value": "512" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"tickers\": [\"AAPL\", \"NVDA\", \"MSFT\", \"AMZN\", \"META\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\", \"4\"],\n  \"maxFilingsPerCompany\": 15\n}"
+      },
+      "id": "http-1",
+      "name": "Fetch SEC EDGAR Filings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.recentForm4Count30d }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "if-1",
+      "name": "Active 30d Insider Filings",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Daily Watchlist Trigger": {
+      "main": [[{ "node": "Fetch SEC EDGAR Filings", "type": "main", "index": 0 }]]
+    },
+    "Fetch SEC EDGAR Filings": {
+      "main": [[{ "node": "Active 30d Insider Filings", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

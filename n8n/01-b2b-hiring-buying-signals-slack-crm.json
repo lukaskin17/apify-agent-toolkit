@@ -1,0 +1,64 @@
+{
+  "name": "B2B Hiring & Buying Signals Radar -> High-Intent Filter",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "daysInterval": 1 }] }
+      },
+      "id": "trigger-1",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/spotless_instrument~hiring-buying-signals-radar/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" },
+            { "name": "memory", "value": "512" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"companies\": [\"stripe\", \"figma\", \"linear.app\", \"vercel.com\"],\n  \"keywords\": [\"ai\", \"security\", \"salesforce\", \"kubernetes\"],\n  \"maxJobsPerCompany\": 25,\n  \"includeDescriptions\": false\n}"
+      },
+      "id": "http-1",
+      "name": "Run Hiring Signals Radar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.hiringVelocityScore }}",
+              "operation": "largerEqual",
+              "value2": 40
+            }
+          ]
+        }
+      },
+      "id": "if-1",
+      "name": "High Hiring Velocity (>= 40)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [[{ "node": "Run Hiring Signals Radar", "type": "main", "index": 0 }]]
+    },
+    "Run Hiring Signals Radar": {
+      "main": [[{ "node": "High Hiring Velocity (>= 40)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
