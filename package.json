@@ -1,13 +1,14 @@
 {
   "name": "apify-agent-toolkit-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MCP server for 5 browserless B2B, financial, and RAG intelligence APIs powered by Apify Actors (ATS hiring signals, SaaS domain & DMARC audits, Web/PDF-to-Markdown, SEC EDGAR 10-K/8-K/Form 4, and LATAM public tenders).",
   "type": "module",
   "bin": {
     "apify-agent-toolkit-mcp": "./src/index.mjs"
   },
   "scripts": {
-    "start": "node src/index.mjs"
+    "start": "node src/index.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "keywords": [
     "mcp",
@@ -15,13 +16,13 @@
     "apify",
     "ai-agents",
     "sec-edgar",
-    "b2b-leads",
+    "b2b-lead-generation",
     "rag",
     "n8n"
   ],
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.1",
-    "zod": "^3.25.0"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   }
 }
