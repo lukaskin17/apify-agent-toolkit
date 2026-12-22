@@ -1,5 +1,7 @@
 # Apify Agent Toolkit — MCP Server (Hiring Signals, Domain Audit, SEC EDGAR, PDF-to-LLM, LATAM)
 
+[![M8ven Verified](https://m8ven.ai/badge/mcp/lukaskin17-apify-agent-toolkit-xvg4p8?variant=verified&v=3f7eb1f38ca495ed339724d3002a13d5)](https://m8ven.ai/mcp/lukaskin17-apify-agent-toolkit-xvg4p8?s=readme)
+
 A lightweight, runnable **Model Context Protocol (MCP) server** implemented in Node.js (`src/index.mjs`) using `@modelcontextprotocol/sdk` over `stdio`, plus Docker support (`Dockerfile`), ready-to-import n8n workflows, and Python/Node integration examples.
 
 It exposes **5 browserless, structured intelligence tools** backed by fast Pay-Per-Event Apify Actors:
