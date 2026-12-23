@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lukaskin17/apify-agent-toolkit",
+  "title": "Apify Agent Toolkit",
+  "description": "5 browserless B2B, SEC EDGAR, domain/DMARC, LATAM tender & Web/PDF-to-Markdown MCP tools.",
+  "version": "1.1.0",
+  "repository": {
+    "url": "https://github.com/lukaskin17/apify-agent-toolkit",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "apify-agent-toolkit-mcp",
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "APIFY_TOKEN",
+          "description": "Apify API token (free monthly credits at https://console.apify.com/settings/integrations)",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

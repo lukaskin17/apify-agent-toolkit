@@ -1,15 +1,61 @@
 {
-  "name": "SEC EDGAR Daily Watchlist (10-K, 8-K & Form 4 Insiders)",
+  "name": "Track Daily SEC EDGAR 10-K, 8-K & Form 4 Insider Filings",
   "nodes": [
     {
       "parameters": {
-        "rule": { "interval": [{ "field": "days", "daysInterval": 1 }] }
+        "content": "## Daily SEC EDGAR Watchlist (10-K, 10-Q, 8-K & Form 4 Insiders)\n\n### How it works\nThis workflow runs daily, queries official US SEC EDGAR JSON submissions for your stock ticker watchlist via the **SEC EDGAR Filings & Insider Signals API** Apify Actor, filters companies with recent 30-day Form 4 insider trading activity, and formats a clean structured alert with direct `sec.gov` document URLs.\n\n### Setup\n1. Create a free Apify account at https://console.apify.com and copy your API token (free monthly credits cover testing).\n2. Configure `APIFY_TOKEN` in your n8n environment variables.\n3. Edit the `tickers` and `forms` arrays inside **Fetch SEC EDGAR Filings** to match your portfolio or competitor watchlist.\n\n### Customization\n- Filter on `recent8kCount30d > 0` instead to alert specifically on material corporate events (8-K).\n- Pipe `latestFilingUrl` into an LLM summarizer, Slack channel, Telegram bot, or Notion database.",
+        "height": 420,
+        "width": 440,
+        "color": 3
       },
-      "id": "trigger-1",
-      "name": "Daily Watchlist Trigger",
+      "id": "sticky-overview",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [60, 40]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Daily Watchlist Fetch\nPulls official 10-K, 10-Q, 8-K, and Form 4 submissions directly from data.sec.gov with zero scraping or API keys.",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "sticky-section-1",
+      "name": "Section 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [540, 200]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Detect Active Insiders & Format\nFilters tickers with recent 30-day Form 4 insider filings and builds a concise digest with direct SEC archive document links.",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "sticky-section-2",
+      "name": "Section 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1100, 200]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "trigger-daily-sec",
+      "name": "Daily Market Watchlist Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [580, 300]
     },
     {
       "parameters": {
@@ -18,19 +64,25 @@
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
-            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" },
-            { "name": "memory", "value": "512" }
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "memory",
+              "value": "512"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "{\n  \"tickers\": [\"AAPL\", \"NVDA\", \"MSFT\", \"AMZN\", \"META\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\", \"4\"],\n  \"maxFilingsPerCompany\": 15\n}"
       },
-      "id": "http-1",
+      "id": "http-fetch-sec",
       "name": "Fetch SEC EDGAR Filings",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [840, 300]
     },
     {
       "parameters": {
@@ -44,21 +96,94 @@
           ]
         }
       },
-      "id": "if-1",
-      "name": "Active 30d Insider Filings",
+      "id": "if-form4-active",
+      "name": "Filter Active 30d Insider Filings",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [740, 300]
+      "position": [1140, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "ticker",
+              "value": "={{ $json.ticker }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "companyName",
+              "value": "={{ $json.companyName }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "form4Count30d",
+              "value": "={{ $json.recentForm4Count30d }}",
+              "type": "number"
+            },
+            {
+              "id": "a4",
+              "name": "eightKCount30d",
+              "value": "={{ $json.recent8kCount30d }}",
+              "type": "number"
+            },
+            {
+              "id": "a5",
+              "name": "latestFilingUrl",
+              "value": "={{ $json.filings?.[0]?.documentUrl || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-format-sec",
+      "name": "Format Insider Watchlist Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1400, 300]
     }
   ],
   "connections": {
-    "Daily Watchlist Trigger": {
-      "main": [[{ "node": "Fetch SEC EDGAR Filings", "type": "main", "index": 0 }]]
+    "Daily Market Watchlist Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch SEC EDGAR Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Fetch SEC EDGAR Filings": {
-      "main": [[{ "node": "Active 30d Insider Filings", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Filter Active 30d Insider Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active 30d Insider Filings": {
+      "main": [
+        [
+          {
+            "node": "Format Insider Watchlist Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }

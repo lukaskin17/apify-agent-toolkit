@@ -1,13 +1,52 @@
 {
-  "name": "Domain Tech Stack & DMARC Security Lead Qualifier",
+  "name": "Qualify B2B Domains by Tech Stack, Pricing & Missing DMARC Security",
   "nodes": [
     {
+      "parameters": {
+        "content": "## Audit B2B Domains for Tech Stack, Pricing & Email Security (SPF/DMARC)\n\n### How it works\nThis workflow audits a list of company domains in a single API call using the **Domain & SaaS Due-Diligence API** Apify Actor. It detects 27+ tech stack signatures, inspects `/pricing` pages, checks live DNS/MX/SPF/DMARC records, and filters out domains missing DMARC protection so cybersecurity teams, MSPs, and B2B agencies get clean, qualified leads.\n\n### Setup\n1. Create a free Apify account at https://console.apify.com and copy your API token.\n2. Set `APIFY_TOKEN` in your n8n environment variables (or configure HTTP Query Auth credentials).\n3. Update the `domains` array inside **Audit Domains (Tech, Pricing & DNS)** with your prospect list.\n\n### Customization\n- Swap the condition in **Filter Missing DMARC Leads** to qualify by `techStack` (e.g. Shopify, HubSpot, Stripe) or `aiReadiness.hasLlmsTxt`.\n- Attach a Google Sheets, Airtable, or HubSpot node after **Format Qualified Security Lead** to store enriched prospects.",
+        "height": 420,
+        "width": 440,
+        "color": 3
+      },
+      "id": "sticky-overview",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [60, 40]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Trigger & Domain Audit\nRuns a fast, browserless domain inspection returning tech stack, pricing model, DNS/MX/SPF/DMARC records, and AI readiness.",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "sticky-section-1",
+      "name": "Section 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [540, 200]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Qualify & Shape Lead Record\nIsolates domains without DMARC protection and outputs a CRM-ready object with email provider, security score, and detected stack.",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "sticky-section-2",
+      "name": "Section 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1100, 200]
+    },
+    {
       "parameters": {},
-      "id": "trigger-1",
-      "name": "Manual Trigger",
+      "id": "trigger-manual",
+      "name": "Manual Prospect Audit Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [220, 300]
+      "position": [580, 300]
     },
     {
       "parameters": {
@@ -16,19 +55,25 @@
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
-            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" },
-            { "name": "memory", "value": "512" }
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "memory",
+              "value": "512"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "{\n  \"domains\": [\"stripe.com\", \"linear.app\", \"apify.com\"],\n  \"checkPricing\": true,\n  \"checkDnsSecurity\": true,\n  \"checkAiReadiness\": true\n}"
       },
-      "id": "http-1",
-      "name": "Audit Domains (Tech + Pricing + DMARC)",
+      "id": "http-audit-domains",
+      "name": "Audit Domains (Tech, Pricing & DNS)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [840, 300]
     },
     {
       "parameters": {
@@ -41,21 +86,94 @@
           ]
         }
       },
-      "id": "if-1",
-      "name": "Missing DMARC (Security Lead)",
+      "id": "if-no-dmarc",
+      "name": "Filter Missing DMARC Leads",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [740, 300]
+      "position": [1140, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "domain",
+              "value": "={{ $json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "emailProvider",
+              "value": "={{ $json.dnsSecurity?.emailProvider || 'Unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "securityScore",
+              "value": "={{ $json.dnsSecurity?.securityScore || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "a4",
+              "name": "techStack",
+              "value": "={{ ($json.techStack || []).join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "pricingModel",
+              "value": "={{ $json.pricing?.model || 'unknown' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-format-lead",
+      "name": "Format Qualified Security Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1400, 300]
     }
   ],
   "connections": {
-    "Manual Trigger": {
-      "main": [[{ "node": "Audit Domains (Tech + Pricing + DMARC)", "type": "main", "index": 0 }]]
+    "Manual Prospect Audit Trigger": {
+      "main": [
+        [
+          {
+            "node": "Audit Domains (Tech, Pricing & DNS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Audit Domains (Tech + Pricing + DMARC)": {
-      "main": [[{ "node": "Missing DMARC (Security Lead)", "type": "main", "index": 0 }]]
+    "Audit Domains (Tech, Pricing & DNS)": {
+      "main": [
+        [
+          {
+            "node": "Filter Missing DMARC Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Missing DMARC Leads": {
+      "main": [
+        [
+          {
+            "node": "Format Qualified Security Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }

@@ -1,10 +1,24 @@
 {
   "name": "apify-agent-toolkit-mcp",
   "version": "1.1.0",
+  "mcpName": "io.github.lukaskin17/apify-agent-toolkit",
   "description": "MCP server for 5 browserless B2B, financial, and RAG intelligence APIs powered by Apify Actors (ATS hiring signals, SaaS domain & DMARC audits, Web/PDF-to-Markdown, SEC EDGAR 10-K/8-K/Form 4, and LATAM public tenders).",
   "type": "module",
   "bin": {
     "apify-agent-toolkit-mcp": "./src/index.mjs"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lukaskin17/apify-agent-toolkit.git"
+  },
+  "homepage": "https://github.com/lukaskin17/apify-agent-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/lukaskin17/apify-agent-toolkit/issues"
   },
   "scripts": {
     "start": "node src/index.mjs",

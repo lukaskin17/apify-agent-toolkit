@@ -1,15 +1,61 @@
 {
-  "name": "B2B Hiring & Buying Signals Radar -> High-Intent Filter",
+  "name": "Monitor B2B Hiring Velocity & ATS Buying Signals with Apify",
   "nodes": [
     {
       "parameters": {
-        "rule": { "interval": [{ "field": "days", "daysInterval": 1 }] }
+        "content": "## Monitor B2B Hiring & Buying Signals (Greenhouse, Lever, Ashby, Workable, SmartRecruiters)\n\n### How it works\nThis workflow runs on a daily schedule, queries live public ATS job boards for your target accounts via the **Hiring & Buying Signals Radar** Apify Actor (no brittle browser scraping), filters for companies showing strong hiring velocity (`>= 40`), and formats a clean buying-intent alert payload ready for Slack, HubSpot, or Salesforce.\n\n### Setup\n1. Create a free Apify account at https://console.apify.com and copy your API token (free monthly credits included).\n2. In n8n, set an environment variable `APIFY_TOKEN` (or replace the `token` query parameter with a Generic HTTP Header/Query credential).\n3. Edit the `companies` and `keywords` list in **Fetch Live ATS Hiring Signals**.\n\n### Customization\n- Lower or raise the `hiringVelocityScore` threshold in **Filter High-Intent Accounts**.\n- Connect **Format Buying Signal Digest** to a Slack, HubSpot, Clay, or Google Sheets node to route hot accounts automatically.",
+        "height": 420,
+        "width": 440,
+        "color": 3
       },
-      "id": "trigger-1",
-      "name": "Daily Schedule",
+      "id": "sticky-overview",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [60, 40]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Fetch Live ATS Signals\nQueries official Greenhouse, Lever, Ashby, Workable, and SmartRecruiters JSON endpoints for open roles and expanding departments.",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "sticky-section-1",
+      "name": "Section 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [540, 200]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Qualify & Format Alert\nKeeps accounts with high hiring velocity and shapes a compact JSON digest for Slack, CRM enrichment, or outbound personalization.",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "sticky-section-2",
+      "name": "Section 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1100, 200]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "trigger-daily",
+      "name": "Daily Watchlist Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [580, 300]
     },
     {
       "parameters": {
@@ -18,19 +64,25 @@
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
-            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" },
-            { "name": "memory", "value": "512" }
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "memory",
+              "value": "512"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "{\n  \"companies\": [\"stripe\", \"figma\", \"linear.app\", \"vercel.com\"],\n  \"keywords\": [\"ai\", \"security\", \"salesforce\", \"kubernetes\"],\n  \"maxJobsPerCompany\": 25,\n  \"includeDescriptions\": false\n}"
       },
-      "id": "http-1",
-      "name": "Run Hiring Signals Radar",
+      "id": "http-fetch-ats",
+      "name": "Fetch Live ATS Hiring Signals",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [840, 300]
     },
     {
       "parameters": {
@@ -44,21 +96,94 @@
           ]
         }
       },
-      "id": "if-1",
-      "name": "High Hiring Velocity (>= 40)",
+      "id": "if-high-velocity",
+      "name": "Filter High-Intent Accounts",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [740, 300]
+      "position": [1140, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "company",
+              "value": "={{ $json.input }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "atsProvider",
+              "value": "={{ $json.ats }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "openRoles",
+              "value": "={{ $json.totalOpenRoles }}",
+              "type": "number"
+            },
+            {
+              "id": "a4",
+              "name": "velocityScore",
+              "value": "={{ $json.hiringVelocityScore }}",
+              "type": "number"
+            },
+            {
+              "id": "a5",
+              "name": "topBuyingSignals",
+              "value": "={{ JSON.stringify(($json.buyingSignals || []).slice(0, 3)) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-format-digest",
+      "name": "Format Buying Signal Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1400, 300]
     }
   ],
   "connections": {
-    "Daily Schedule": {
-      "main": [[{ "node": "Run Hiring Signals Radar", "type": "main", "index": 0 }]]
+    "Daily Watchlist Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Live ATS Hiring Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Run Hiring Signals Radar": {
-      "main": [[{ "node": "High Hiring Velocity (>= 40)", "type": "main", "index": 0 }]]
+    "Fetch Live ATS Hiring Signals": {
+      "main": [
+        [
+          {
+            "node": "Filter High-Intent Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter High-Intent Accounts": {
+      "main": [
+        [
+          {
+            "node": "Format Buying Signal Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }
